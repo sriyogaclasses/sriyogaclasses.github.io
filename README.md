@@ -41,6 +41,8 @@ Use JPG files about 1600 px wide and under 300 KB. Only use photos and quotes fr
 
 ## Get found (once, after it is online)
 
+The site starts hidden from search engines so it can be checked first. When Bhavesh ji approves it, change `"hiddenFromSearch": true` to `false` in `site.config.json`. Then:
+
 1. **Google Search Console:** add `https://sriyogaclasses.github.io/` as a URL prefix property and choose the HTML tag method. Paste only the code from the tag into `googleVerification`. Once verified, submit `sitemap.xml` and use **URL Inspection → Request indexing** for the home page and the four practice pages.
 2. **Bing Webmaster Tools:** import from Search Console. New and changed pages are also sent to Bing automatically through IndexNow.
 3. **Google Business Profile, Justdial and Instagram:** add the website link.

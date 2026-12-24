@@ -96,7 +96,7 @@ function renderLang(L) {
 
   for (const id of all.map(p => p.id)) {
     here = byId(id).path; let p = extra.find(e => e.id === id) || pages(x).find(q => q.id === id); const body = typeof p.body === 'function' ? p.body() : p.body;
-    const home = p.kind === 'home', url = urlOf(L, p.path), oth = L === 'hi' ? 'en' : 'hi', noidx = PREVIEW || p.noindex;
+    const home = p.kind === 'home', url = urlOf(L, p.path), oth = L === 'hi' ? 'en' : 'hi', noidx = PREVIEW || cfg.hiddenFromSearch || p.noindex;
     const nav = u.nav.map(([i, n]) => `<a href="${to(PATHS[i].path)}"${i === id || i === p.parent || (i === 'practices' && p.kind === 'practice') ? ' aria-current="page"' : ''}>${n}</a>`).join('');
     const trail = home ? [] : [['home', t('Home', 'होम')], ...(p.kind === 'practice' ? [['practices', PATHS.practices.name]] : p.parent ? [[p.parent, PATHS[p.parent].name]] : []), [id, p.name]];
     const g = [studio(t), person(t), { '@type': 'WebSite', '@id': IDS.web, url: SITE + '/', name: 'Sri Yoga', alternateName: 'श्री योग', inLanguage: ['en-IN', 'hi-IN'], publisher: { '@id': IDS.biz } },
@@ -145,8 +145,8 @@ fs.mkdirSync(path.join(OUT, 'js')); for (const [a, b] of [['src/site.mjs', 'site
 renderLang('en'); renderLang('hi');
 const live = built.filter(p => !p.noindex);
 if (!PREVIEW) {
-  fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${live.map(p => `<url><loc>${p.url}</loc><lastmod>${p.updated}</lastmod>${['en', 'hi'].map(l => `<xhtml:link rel="alternate" hreflang="${l}" href="${urlOf(l, p.path)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${urlOf('en', p.path)}"/></url>`).join('\n')}\n</urlset>\n`);
-  fs.writeFileSync(path.join(OUT, 'robots.txt'), `# Search engines and AI assistants are welcome.\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  if (live.length) fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${live.map(p => `<url><loc>${p.url}</loc><lastmod>${p.updated}</lastmod>${['en', 'hi'].map(l => `<xhtml:link rel="alternate" hreflang="${l}" href="${urlOf(l, p.path)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${urlOf('en', p.path)}"/></url>`).join('\n')}\n</urlset>\n`);
+  fs.writeFileSync(path.join(OUT, 'robots.txt'), `# Search engines and AI assistants are welcome.\nUser-agent: *\nAllow: /\n${live.length ? `\nSitemap: ${SITE}/sitemap.xml\n` : ''}`);
   fs.writeFileSync(path.join(OUT, cfg.indexNowKey + '.txt'), cfg.indexNowKey); fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
   if (cfg.customDomain) fs.writeFileSync(path.join(OUT, 'CNAME'), cfg.customDomain);
   const h = fs.readFileSync(path.join(OUT, 'contact/index.html'), 'utf8');
