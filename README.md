@@ -26,6 +26,7 @@ The published sheet is public. Never type student names, phone numbers or paymen
 | Words on a page | `src/content.mjs`, English and Hindi side by side |
 | Phone, address, links | `site.config.json` (address text is also in `src/content.mjs`) |
 | Photos | Add files to `src/assets/photos/`, then list them as below |
+| Class photo and video | Files in `src/assets/media/`, shown by `photo` and `video` in `build.mjs` |
 | Colours and spacing | `src/style.css` |
 
 ```json
@@ -38,7 +39,7 @@ Use JPG files about 1600 px wide and under 300 KB. Only use photos and quotes fr
 
 ## Get found (once, after it is online)
 
-The site starts hidden from search engines so it can be checked first. When Bhavesh ji approves it, change `"hiddenFromSearch": true` to `false` in `site.config.json`. Then:
+Search engines may list the site. To hide it again, set `"hiddenFromSearch": true` in `site.config.json`.
 
 1. **Google Search Console:** add `https://sriyogaclasses.github.io/` as a URL prefix property and choose the HTML tag method. Paste only the code from the tag into `googleVerification`. Once verified, submit `sitemap.xml` and use **URL Inspection → Request indexing** for the home page and the four practice pages.
 2. **Bing Webmaster Tools:** import from Search Console. New and changed pages are also sent to Bing automatically through IndexNow.
