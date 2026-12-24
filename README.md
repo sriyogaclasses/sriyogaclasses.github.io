@@ -2,14 +2,11 @@
 
 Bilingual (English and Hindi) site for Sri Yoga, Chitrakoot, Jaipur. It has no packages to install: `node build.mjs` writes the site to `dist/`, and GitHub publishes it.
 
-## Put it online (once)
+## How it is published
 
-1. In the `sriyogaclasses` organisation, create a **public** repository named exactly `sriyogaclasses.github.io`.
-2. Upload everything in this folder to its `main` branch, including the `.github` folder.
-3. Open **Settings → Pages** and set **Source** to **GitHub Actions**.
-4. Open **Actions → Publish website → Run workflow**. The site appears at https://sriyogaclasses.github.io
+The site is at https://sriyogaclasses.github.io. Every change on the `main` branch publishes it again in a minute or two, and it also rebuilds every hour to pick up new batches. To publish by hand, open **Actions → Publish website → Run workflow**.
 
-If the "Save the latest batches" step is refused, open **Settings → Actions → General → Workflow permissions** and choose **Read and write permissions**.
+Keep **Settings → Pages → Source** on **GitHub Actions**. The "Deploy from a branch" option replaces the site with this README.
 
 ## Let Bhavesh ji update batches from his phone (once)
 
