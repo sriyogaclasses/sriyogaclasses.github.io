@@ -11,4 +11,6 @@ assert.equal(run('Yes,Surya Kriya,18/01/2027,12/01/2027,,,,,,,,').problems.lengt
 const b = run('Yes,Surya Kriya,18/01/2027,21/01/2027,6:30 AM,8:30 AM,,,Hindi,"₹2,500",Full,"<img src=x onerror=1>"').batches[0];
 assert.deepEqual([b.city, b.fee, b.status, b.slug], ['Jaipur', 2500, 'full', 'surya-kriya-jaipur-2027-01-18-06-30']);
 assert(!B.batchCard(b, 'en', { phone: '1' }).includes('<img'), 'sheet text is never treated as code'); assert.throws(() => B.readBatches('<html>gone</html>'));
-assert.equal(B.timeRange(b, 'hi'), 'सुबह 6:30 से 8:30'); console.log('All batch checks passed.');
+assert.equal(B.timeRange(b, 'hi'), 'सुबह 6:30 से 8:30'); assert.equal(run('Yes,Surya Kriya,18/01/2027,,,,,,,,,Testing').batches.length, 0, 'test rows stay off the public site');
+assert.equal(B.readBatches(H + 'Yes,Surya Kriya,18/01/2027,,,,,Sri Yoga Studio,,,,Testing', { today: '2027-01-10', tests: true }).batches[0].venue, '');
+console.log('All batch checks passed.');

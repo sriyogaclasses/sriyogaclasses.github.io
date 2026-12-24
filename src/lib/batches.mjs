@@ -52,7 +52,7 @@ export function parseTime(s) {
 }
 export const todayIST = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 
-export function readBatches(csv, { today = todayIST(), samples = false } = {}) {
+export function readBatches(csv, { today = todayIST(), samples = false, tests = false } = {}) {
   const rows = parseCsv(csv), out = [], problems = [];
   const hi = rows.findIndex(r => r.some(c => /practice/i.test(c)) && r.some(c => /start\s*date/i.test(c)));
   if (hi < 0) throw new Error('The batch sheet has no "Practice" and "Start date" headings.');
@@ -68,16 +68,18 @@ export function readBatches(csv, { today = todayIST(), samples = false } = {}) {
     if (end < today) return;
     const from = parseTime(g('from')), to = parseTime(g('to'));
     if (g('from') && !from) problems.push(`Row ${line}: start time "${g('from')}" is unclear.`);
+    // A row whose note starts with "Test" is for trying things out: it shows only on the private check page.
+    const testing = /^test/i.test(g('note')); if (testing && !tests) return;
     const id = Object.keys(PRACTICES).find(k => slugify(practice) === k) || '', city = g('city') || 'Jaipur', s = g('seats').toLowerCase();
     const fee = g('fee').replace(/[^\d.]/g, '');
-    out.push({ id, practice, start, end, from, to, city, venue: g('venue'), language: g('language'), fee: fee ? Math.round(+fee) : null, feeText: fee ? '' : g('fee'), status: /cancel/.test(s) ? 'cancelled' : /full/.test(s) ? 'full' : /few/.test(s) ? 'few' : 'open', note: g('note'), sample, slug: slugify(`${practice}-${city}-${start}${from ? '-' + from : ''}`) });
+    out.push({ id, practice, start, end, from, to, city, venue: /^(sri yoga)?[\s,-]*(the )?studio$|^sri yoga$/i.test(g('venue')) ? '' : g('venue'), language: g('language'), fee: fee ? Math.round(+fee) : null, feeText: fee ? '' : g('fee'), status: /cancel/.test(s) ? 'cancelled' : /full/.test(s) ? 'full' : /few/.test(s) ? 'few' : 'open', note: g('note'), sample, testing, slug: slugify(`${practice}-${city}-${start}${from ? '-' + from : ''}`) });
   });
   out.sort((a, b) => (a.start + (a.from || '')).localeCompare(b.start + (b.from || '')));
   return { batches: out, problems };
 }
 
 // Which list a batch belongs in: '' all, 'outside' other cities, 'city:udaipur' one city, or a practice id.
-export const inList = (b, k) => !k || (k === 'outside' ? b.city.toLowerCase() !== 'jaipur' : k.startsWith('city:') ? b.city.toLowerCase() === k.slice(5) : b.id === k);
+export const inList = (b, k) => k === 'tests' ? b.testing : b.testing ? false : !k || (k === 'outside' ? b.city.toLowerCase() !== 'jaipur' : k.startsWith('city:') ? b.city.toLowerCase() === k.slice(5) : b.id === k);
 const D = s => new Date(s + 'T00:00:00Z');
 export function dateRange(a, b, L) {
   const x = D(a), y = D(b), m = MON[L], one = d => `${d.getUTCDate()} ${m[d.getUTCMonth()]}`;

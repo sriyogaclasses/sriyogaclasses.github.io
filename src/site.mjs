@@ -13,12 +13,13 @@ document.addEventListener('click', e => document.querySelectorAll('details.m[ope
 const lists = [...document.querySelectorAll('ul[data-batches]')];
 if (d.sheet && lists.length) {
   fetch(d.sheet, { cache: 'no-store' }).then(r => { if (!r.ok) throw r.status; return r.text(); }).then(csv => {
-    const { batches } = readBatches(csv);
+    const { batches, problems } = readBatches(csv, { tests: true });
+    document.querySelectorAll('ul[data-problems]').forEach(ul => { ul.replaceChildren(...(problems.length ? problems : [ul.dataset.problems]).map(p => Object.assign(document.createElement('li'), { textContent: p }))); });
     for (const ul of lists) {
       const k = ul.dataset.batches, links = JSON.parse(ul.dataset.links || '{}');
       let b = batches.filter(x => inList(x, k));
       if (+ul.dataset.max) b = b.slice(0, +ul.dataset.max);
-      ul.innerHTML = b.length ? b.map(x => batchCard(x, L, { phone: d.phone, href: links[x.slug] || '' })).join('') : emptyState(L, { phone: d.phone });
+      ul.innerHTML = b.length ? b.map(x => batchCard(x, L, { phone: d.phone, href: links[x.slug] || '' })).join('') : k === 'tests' ? `<li class="none"><p>${ul.dataset.empty}</p></li>` : emptyState(L, { phone: d.phone });
     }
   }).catch(() => { /* Sheet not reachable: the batches saved in the page stay. */ });
 }

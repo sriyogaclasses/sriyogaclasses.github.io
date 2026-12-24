@@ -10,13 +10,15 @@ Keep **Settings → Pages → Source** on **GitHub Actions**. The "Deploy from a
 
 ## Let Bhavesh ji update batches from his phone (once)
 
-1. Upload `data/sri-yoga-batches.xlsx` to his Google Drive, open it and choose **File → Save as Google Sheets**. Then set **File → Settings → Locale** to **India**, so 5/1/2027 means 5 January.
-2. In the new Google Sheet, choose **File → Share → Publish to web**. Select the **Batches** tab and **Comma-separated values (.csv)**, then **Publish**. Keep "Automatically republish when changes are made" on.
-3. Copy the link into `sheetCsvUrl` in `site.config.json` and save.
+The sheet is connected: https://docs.google.com/spreadsheets/d/1e6yfAhhmhSoOLNjtaXyHnGXTSBHeB-rp7SVzY87iyoM/edit. Keep **Batches** as the first tab and keep sharing on **Anyone with the link: Viewer**. Add Bhavesh ji by email as an **Editor**.
+
+To test a row, type `Test` in its **Note** column. It then shows only on https://sriyogaclasses.github.io/review/, which also lists rows that need fixing. Clear the note to make the batch public.
+
+To connect a different sheet, put its `/export?format=csv` address in `sheetCsvUrl` in `site.config.json`.
 
 After that he only edits the sheet. Visitors see changes within a few minutes. The pages Google reads are rebuilt every hour.
 
-The published sheet is public. Never type student names, phone numbers or payments in it.
+The sheet is public. Never type student names, phone numbers or payments in it.
 
 ## Everyday changes
 
@@ -36,6 +38,10 @@ The published sheet is public. Never type student names, phone numbers or paymen
 ```
 
 Use JPG files about 1600 px wide and under 300 KB. Only use photos and quotes from people who agreed.
+
+## Companies he has taught at
+
+Edit `taughtAt` in `site.config.json`. The names show on the corporate yoga page. Add a name only if the company may be named.
 
 ## Approving new guides
 

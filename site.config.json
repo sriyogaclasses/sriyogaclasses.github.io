@@ -2,8 +2,20 @@
   "siteUrl": "https://sriyogaclasses.github.io",
   "customDomain": "",
   "hiddenFromSearch": false,
-  "approvedGuides": [],
-  "sheetCsvUrl": "",
+  "approvedGuides": [
+    "g-fees",
+    "g-gym",
+    "g-40",
+    "g-shakti",
+    "g-home",
+    "g-summer",
+    "g-desk",
+    "g-corp",
+    "g-program",
+    "g-often",
+    "g-mistakes"
+  ],
+  "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/1e6yfAhhmhSoOLNjtaXyHnGXTSBHeB-rp7SVzY87iyoM/export?format=csv",
   "showSampleBatches": false,
   "phone": "919314512222",
   "phoneDisplay": "+91 93145 12222",
@@ -12,11 +24,25 @@
   "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=Sri%20Yoga%20Chitrakoot%20Jaipur&destination_place_id=ChIJ60cmXH-1bTkRaWYfoFzNmWw",
   "mapEmbedUrl": "https://maps.google.com/maps?q=26.904054,75.730573&z=16&output=embed",
   "reviewUrl": "https://search.google.com/local/writereview?placeid=ChIJ60cmXH-1bTkRaWYfoFzNmWw",
-  "address": { "street": "E3/97, E Block, Chitrakoot", "area": "Vaishali Nagar", "city": "Jaipur", "region": "Rajasthan", "pin": "302021" },
-  "geo": { "lat": 26.904054, "lng": 75.730573 },
+  "address": {
+    "street": "E3/97, E Block, Chitrakoot",
+    "area": "Vaishali Nagar",
+    "city": "Jaipur",
+    "region": "Rajasthan",
+    "pin": "302021"
+  },
+  "geo": {
+    "lat": 26.904054,
+    "lng": 75.730573
+  },
   "googleVerification": "",
   "bingVerification": "",
   "ga4Id": "",
   "indexNowKey": "3047da778141d53db77d36f049a0f64a",
-  "testimonials": []
+  "testimonials": [],
+  "taughtAt": [
+    "Infosys",
+    "Vidyamandir Classes",
+    "Narayana"
+  ]
 }
