@@ -1,0 +1,156 @@
+// Builds the whole website into dist/. Run: node build.mjs   (no packages to install)
+// PREVIEW=1 node build.mjs  shows the sample batches and hides the site from search engines.
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import * as B from './src/lib/batches.mjs'; import * as A from './src/lib/art.mjs'; import { pages, ui, practiceFacts } from './src/content.mjs';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(ROOT, ...p), OUT = process.env.OUT || at('dist');
+const cfg = JSON.parse(fs.readFileSync(at('site.config.json'), 'utf8')), PREVIEW = !!process.env.PREVIEW, SHEET = process.env.SHEET_CSV_URL || cfg.sheetCsvUrl;
+const SITE = (cfg.customDomain ? `https://${cfg.customDomain}` : cfg.siteUrl).replace(/\/$/, ''), today = process.env.TODAY || B.todayIST(), esc = B.esc;
+const warn = m => console.log(process.env.GITHUB_ACTIONS ? `::warning::${m}` : `! ${m}`);
+
+// 1. Batches: newest from the Google Sheet, or the last saved copy if the sheet cannot be reached.
+const saved = at('data/batches.csv'), stateFile = at('data/state.json');
+const state = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : { changed: today, month: '', archive: {} };
+let csv = fs.readFileSync(saved, 'utf8');
+if (SHEET && !PREVIEW) {
+  try {
+    const r = await fetch(SHEET, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const fresh = await r.text(); B.readBatches(fresh, { today });
+    if (fresh !== csv) { csv = fresh; fs.writeFileSync(saved, csv); state.changed = today; }
+  } catch (e) { warn(`Could not read the batch sheet (${e.message}). Using the last saved copy.`); }
+}
+const { batches, problems } = B.readBatches(csv, { today, samples: PREVIEW || cfg.showSampleBatches }); problems.forEach(warn);
+if (!PREVIEW) {
+  for (const b of batches) if (!b.sample) state.archive[b.slug] = b;
+  const cut = new Date(Date.parse(today) - 180 * 864e5).toISOString().slice(0, 10);
+  for (const k in state.archive) if (state.archive[k].end < cut) delete state.archive[k];
+  state.month = today.slice(0, 7); // changes monthly, which keeps the hourly GitHub schedule active
+  fs.writeFileSync(stateFile, JSON.stringify(state, null, 1) + '\n');
+}
+const past = PREVIEW ? [] : Object.values(state.archive).filter(a => !batches.some(b => b.slug === a.slug));
+
+// 2. Helpers
+const ICON = {
+  wa: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a9.9 9.9 0 0 0-8.5 15L2 22l5.200-1.400A10 10 0 1 0 12 2Zm0 18.200a8.200 8.200 0 0 1-4.200-1.200l-.3-.2-3.100.8.8-3-.2-.3A8.200 8.200 0 1 1 12 20.200Zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8s-.4-.1-.6.1-.6.8-.8 1-.3.200-.5.1a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.3-.4.7-1.300a.5.5 0 0 0 0-.4l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.300A3 3 0 0 0 6.800 10a5.100 5.100 0 0 0 1.100 2.700 11.700 11.700 0 0 0 4.500 4c1.700.7 2.300.8 3.100.6a2.700 2.700 0 0 0 1.800-1.200 2.200 2.200 0 0 0 .1-1.200c0-.2-.2-.2-.4-.3Z"/></svg>',
+  tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'
+};
+const urlOf = (L, p) => `${SITE}/${L === 'hi' ? 'hi/' : ''}${p ? p + '/' : ''}`;
+const dirOf = (L, p) => (L === 'hi' ? 'hi/' : '') + (p ? p + '/' : '');
+const ld = g => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': g }).replace(/</g, '\\u003c')}</script>`;
+const built = [], IDS = { biz: SITE + '/#studio', person: SITE + '/#bhavesh-kanth', web: SITE + '/#website' };
+
+function studio(t) {
+  const a = cfg.address;
+  return { '@type': 'SportsActivityLocation', '@id': IDS.biz, name: 'Sri Yoga', alternateName: 'श्री योग', description: ui(t).foot, url: SITE + '/', telephone: '+' + cfg.phone, logo: SITE + '/icon-512.png', image: SITE + '/og-en.png', address: { '@type': 'PostalAddress', streetAddress: `${a.street}, ${a.area}`, addressLocality: a.city, addressRegion: a.region, postalCode: a.pin, addressCountry: 'IN' }, geo: { '@type': 'GeoCoordinates', latitude: cfg.geo.lat, longitude: cfg.geo.lng }, hasMap: cfg.mapsUrl, sameAs: [cfg.instagram], employee: { '@id': IDS.person }, areaServed: ['Jaipur', 'Udaipur', 'Kota', 'Ajmer'].map(name => ({ '@type': 'City', name })) };
+}
+const person = t => ({ '@type': 'Person', '@id': IDS.person, name: 'Bhavesh Kanth', jobTitle: t('Hatha Yoga teacher', 'हठ योग शिक्षक'), url: urlOf('en', 'bhavesh-kanth'), worksFor: { '@id': IDS.biz }, knowsAbout: ['Hatha yoga', 'Surya Kriya', 'Angamardana', 'Yogasanas', 'Bhuta Shuddhi'], hasCredential: { '@type': 'EducationalOccupationalCredential', name: 'Isha Hatha Yoga teacher certification', credentialCategory: 'certificate', dateCreated: '2014' } });
+const eventLd = (b, L, url) => ({ '@type': 'Event', name: `${B.pName(b, L)}, ${B.cName(b.city, L)}`, startDate: b.start + (b.from ? `T${b.from}:00+05:30` : ''), endDate: b.end + (b.to ? `T${b.to}:00+05:30` : ''), eventStatus: 'https://schema.org/' + (b.status === 'cancelled' ? 'EventCancelled' : 'EventScheduled'), eventAttendanceMode: 'https://schema.org/' + (/online/i.test(b.city) ? 'OnlineEventAttendanceMode' : 'OfflineEventAttendanceMode'),
+  location: /online/i.test(b.city) ? { '@type': 'VirtualLocation', url } : b.city.toLowerCase() === 'jaipur' && !b.venue ? { '@type': 'Place', name: 'Sri Yoga', address: studio((e) => e).address } : { '@type': 'Place', name: b.venue || b.city, address: { '@type': 'PostalAddress', ...(b.venue ? { streetAddress: b.venue } : {}), addressLocality: b.city, addressRegion: 'Rajasthan', addressCountry: 'IN' } },
+  image: [`${SITE}/og-${L}.png`], description: practiceFacts((e, h) => (L === 'hi' ? h : e))[b.id]?.card || b.practice, organizer: { '@id': IDS.biz }, performer: { '@id': IDS.person }, url, ...(b.fee ? { offers: { '@type': 'Offer', price: b.fee, priceCurrency: 'INR', url, availability: 'https://schema.org/' + (b.status === 'full' ? 'SoldOut' : b.status === 'few' ? 'LimitedAvailability' : 'InStock') } } : {}) });
+
+const copyPhoto = f => { const s = at('src/assets/photos', f); return f && fs.existsSync(s) ? `photos/${f}` : (f && warn(`Photo ${f} is listed in site.config.json but missing.`), ''); };
+
+// 3. Pages
+function renderLang(L) {
+  const t = (en, hi) => (L === 'hi' ? hi : en), u = ui(t), F = practiceFacts(t); let here = '', all;
+  const up = () => '../'.repeat(dirOf(L, here).split('/').length - 1) || './';
+  const to = (p, l = L) => { const d = dirOf(l, p); return up() + d + (PREVIEW ? 'index.html' : '') || './'; };
+  const byId = id => all.find(p => p.id === id);
+  const PATHS = Object.fromEntries(pages({ t, L, u, link: () => '', ...stub() }).map(p => [p.id, p]));
+  const link = (id, text) => `<a href="${to(PATHS[id].path)}">${text}</a>`;
+  const wa = (msg = u.hello, text = t('Message on WhatsApp', 'WhatsApp पर लिखें'), c = '') => `<a class="btn ${c}" href="${esc(B.waLink(cfg.phone, msg))}">${ICON.wa}${text}</a>`;
+  const art = id => (cfg.photos?.[id] && copyPhoto(cfg.photos[id]) ? `<img src="${up()}photos/${cfg.photos[id]}" alt="${esc(PATHS[id]?.name || '')}" loading="lazy">` : A.practiceArt(id));
+  const bPath = b => `batches/${b.slug}`;
+  const list = (k, max = 0) => {
+    let b = batches.filter(q => !k || (k === 'outside' ? q.city.toLowerCase() !== 'jaipur' : q.id === k)); if (max) b = b.slice(0, max);
+    const links = Object.fromEntries(b.map(q => [q.slug, to(bPath(q))]));
+    return `${b.some(q => q.sample) ? `<p class="note">${u.sampleNote}</p>` : ''}<ul class="batches" data-batches="${k || ''}"${max ? ` data-max="${max}"` : ''} data-links="${esc(JSON.stringify(links))}">${b.length ? b.map(q => B.batchCard(q, L, { phone: cfg.phone, href: links[q.slug] })).join('') : B.emptyState(L, { phone: cfg.phone })}</ul>`;
+  };
+  const ids = Object.keys(B.PRACTICES);
+  const x = { t, L, u, link, wa,
+    batches: list,
+    practices: () => `<ul class="prac">${ids.map(i => `<li><a href="${to(i)}"><div class="art">${art(i)}</div><h3>${B.PRACTICES[i][L]}</h3><b>${F[i].count}</b><p>${F[i].card}</p></a></li>`).join('')}</ul>`,
+    compare: () => x.table([t('Practice', 'अभ्यास'), t('Made up of', 'संरचना'), t('Pace', 'गति'), t('Effort', 'मेहनत'), t('Minimum age', 'न्यूनतम आयु')], ids.map(i => [link(i, B.PRACTICES[i][L]), F[i].count, F[i].pace, F[i].effort, t(`${F[i].age} years`, `${F[i].age} वर्ष`)])),
+    table: (h, r) => `<div class="scroll" tabindex="0"><table><thead><tr>${h.map(c => (c ? `<th scope="col">${c}</th>` : '<td></td>')).join('')}</tr></thead><tbody>${r.map(q => `<tr><th scope="row">${q[0]}</th>${q.slice(1).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+    steps: r => `<ol class="steps">${r.map(([h, p]) => `<li><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>`,
+    checks: r => `<ul class="checks">${r.map(q => `<li>${q}</li>`).join('')}</ul>`, plain: r => `<ul class="plain">${r.map(q => `<li>${q}</li>`).join('')}</ul>`,
+    facts: r => `<dl class="facts">${r.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`,
+    faq: r => `<div class="faq">${r.map(([q, a], i) => `<details${i ? '' : ' open'}><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`,
+    cta: (h, msg) => `<section class="cta"><h2>${h}</h2>${wa(msg)}</section>`,
+    form: () => `<form data-msg="${esc(u.form.msg)}"><h2>${u.form.h}</h2><p>${u.form.p}</p><label for="f-name">${u.form.name}<input id="f-name" name="name" autocomplete="name" required maxlength="60"></label><label for="f-what">${u.form.what}<select id="f-what" name="what">${[u.form.opts[0], ...ids.map(i => B.PRACTICES[i][L]), ...u.form.opts.slice(1)].map(o => `<option>${o}</option>`).join('')}</select></label><label for="f-when">${u.form.when}<select id="f-when" name="when">${u.form.times.map(o => `<option>${o}</option>`).join('')}</select></label><button class="btn">${ICON.wa}${u.form.send}</button></form>`,
+    visit: big => `<div class="visit"><h2>${t('Visit the studio', 'स्टूडियो का पता')}</h2><address>${u.address}<br>${u.landmark}</address><p><a class="tel" href="tel:+${cfg.phone}">${cfg.phoneDisplay}</a></p><div class="go">${big ? wa() : ''}<a class="btn line" href="${esc(cfg.mapsUrl)}">${u.directions}</a></div><p style="margin-top:1.200em">${t('Learned with us before?', 'पहले हमसे सीख चुके हैं?')} <a href="${esc(cfg.reviewUrl)}">${u.review}</a></p></div>`,
+    testimonials: () => (cfg.testimonials.length ? `<section class="band stone"><div class="in"><h2>${t('What students say', 'विद्यार्थी क्या कहते हैं')}</h2><div class="quotes">${cfg.testimonials.map(q => `<blockquote><p>${esc(q[L] || q.en)}</p><footer>${esc(q.name)}</footer></blockquote>`).join('')}</div></div></section>` : '') + gallery(),
+    guideList: () => `<ul class="guides">${Object.values(PATHS).filter(p => p.kind === 'article').map(p => `<li><h2>${link(p.id, p.h1)}</h2><p>${p.desc}</p></li>`).join('')}</ul>`
+  };
+  function gallery() { const g = (cfg.gallery || []).filter(p => copyPhoto(p.file)); return g.length ? `<section class="band white"><div class="in"><h2>${t('Inside our classes', 'हमारी कक्षाओं की झलक')}</h2><div class="photos">${g.map(p => `<img src="${up()}photos/${p.file}" alt="${esc(p[L] || p.en)}" loading="lazy">`).join('')}</div></div></section>` : ''; }
+
+  // Batch pages exist only for real dates typed in the sheet.
+  const batchPage = (b, ended) => {
+    const n = B.pName(b, L), c = B.cName(b.city, L), d = B.dateRange(b.start, b.end, L), p = PATHS[b.id];
+    return { id: 'b-' + b.slug, path: bPath(b), kind: 'batch', parent: 'batches', noindex: ended || b.sample, updated: state.changed, b, name: `${n}, ${d}`, title: `${n}, ${c}: ${d} | ${u.brand}`, desc: t(`${n} program with Bhavesh Kanth in ${c}, ${d}, ${B.timeRange(b, L)}. See the fee, seats, who can join and how to book.`, `${c} में भावेश कांत के साथ ${n} कार्यक्रम, ${d}, ${B.timeRange(b, L)}। शुल्क, सीटें, पात्रता और बुकिंग की जानकारी।`), h1: `${n}, ${c}`, lead: ended ? t(`This batch ran on ${d} and has ended. See the next dates below.`, `यह बैच ${d} को हुआ और पूरा हो चुका है। अगली तारीखें नीचे देखें।`) : t(`${n} is taught by Bhavesh Kanth in ${c} on ${d}, ${B.timeRange(b, L)}${B.days(b) > 1 ? ' each day' : ''}.`, `भावेश कांत ${c} में ${d} को${B.days(b) > 1 ? ' रोज़' : ''} ${B.timeRange(b, L)} ${n} सिखाएँगे।`),
+      body: () => ended ? `<section>${list(b.id)}</section>` : `${b.sample ? `<p class="note">${u.sampleNote}</p>` : ''}${x.facts([[t('Dates', 'तारीखें'), esc(d)], [t('Time', 'समय'), esc(B.timeRange(b, L))], [t('Language', 'भाषा'), esc(b.language ? B.lName(b.language, L) : t('Ask on WhatsApp', 'WhatsApp पर पूछें'))], [t('Fee', 'शुल्क'), esc(B.feeOf(b, L))], [t('Seats', 'सीटें'), B.statusOf(b, L)]])}<section class="cols"><div><h2>${t('Where', 'स्थान')}</h2><p>${b.city.toLowerCase() === 'jaipur' && !b.venue ? `${u.address}<br>${u.landmark}<br><a href="${esc(cfg.mapsUrl)}">${u.directions}</a>` : esc([b.venue, c].filter(Boolean).join(', '))}</p>${b.note ? `<p>${esc(b.note)}</p>` : ''}</div><div><h2>${t('Before you book', 'बुकिंग से पहले')}</h2><p>${p ? link(b.id, t(`Check who should not join ${n}`, `देखें कि ${n} किन्हें नहीं करनी चाहिए`)) + '<br>' : ''}${link('g-prepare', t('See when to eat before class', 'देखें कि कक्षा से पहले कब खाना है'))}</p><p>${wa(B.bookMsg(b, L), t('Book on WhatsApp', 'WhatsApp पर बुक करें'))}</p></div></section>`, related: [b.id || 'practices', 'batches', 'g-prepare'].filter(i => PATHS[i]) };
+  };
+  const extra = [...batches.map(b => batchPage(b)), ...past.map(b => batchPage(b, true))];
+  all = Object.values(PATHS).concat(extra); for (const e of extra) PATHS[e.id] = e;
+
+  for (const id of all.map(p => p.id)) {
+    here = byId(id).path; let p = extra.find(e => e.id === id) || pages(x).find(q => q.id === id); const body = typeof p.body === 'function' ? p.body() : p.body;
+    const home = p.kind === 'home', url = urlOf(L, p.path), oth = L === 'hi' ? 'en' : 'hi', noidx = PREVIEW || p.noindex;
+    const nav = u.nav.map(([i, n]) => `<a href="${to(PATHS[i].path)}"${i === id || i === p.parent || (i === 'practices' && p.kind === 'practice') ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+    const trail = home ? [] : [['home', t('Home', 'होम')], ...(p.kind === 'practice' ? [['practices', PATHS.practices.name]] : p.parent ? [[p.parent, PATHS[p.parent].name]] : []), [id, p.name]];
+    const g = [studio(t), person(t), { '@type': 'WebSite', '@id': IDS.web, url: SITE + '/', name: 'Sri Yoga', alternateName: 'श्री योग', inLanguage: ['en-IN', 'hi-IN'], publisher: { '@id': IDS.biz } },
+      { '@type': p.kind === 'about' ? 'ProfilePage' : p.kind === 'contact' ? 'ContactPage' : p.kind === 'faq' ? 'FAQPage' : 'WebPage', '@id': url + '#page', url, name: p.h1, description: p.desc, inLanguage: L + '-IN', isPartOf: { '@id': IDS.web }, ...(p.kind === 'about' ? { mainEntity: { '@id': IDS.person } } : p.kind === 'faq' ? { mainEntity: qa(p.faqs) } : { about: { '@id': IDS.biz } }) }];
+    if (p.kind !== 'faq' && p.faqs) g.push({ '@type': 'FAQPage', '@id': url + '#faq', mainEntity: qa(p.faqs) });
+    if (trail.length) g.push({ '@type': 'BreadcrumbList', itemListElement: trail.map(([i, name], n) => ({ '@type': 'ListItem', position: n + 1, name, item: urlOf(L, PATHS[i].path) })) });
+    if (p.kind === 'article') g.push({ '@type': 'Article', headline: p.h1, description: p.desc, image: `${SITE}/og-${L}.png`, datePublished: p.updated, dateModified: p.updated, inLanguage: L + '-IN', author: { '@id': IDS.biz }, publisher: { '@id': IDS.biz }, mainEntityOfPage: url });
+    if (p.kind === 'practice') {
+      const mine = batches.filter(b => b.id === id && !b.sample && b.status !== 'cancelled');
+      g.push(mine.some(b => b.fee) ? { '@type': 'Course', name: p.name, description: p.desc, url, provider: { '@id': IDS.biz }, offers: mine.filter(b => b.fee).map(b => ({ '@type': 'Offer', category: 'Paid', price: b.fee, priceCurrency: 'INR' })), hasCourseInstance: mine.map(b => ({ '@type': 'CourseInstance', courseMode: 'Onsite', startDate: b.start, endDate: b.end, location: b.city, instructor: { '@id': IDS.person }, courseWorkload: `PT${B.days(b) * 2}H` })) } : { '@type': 'Service', name: p.h1, serviceType: p.name, description: p.desc, url, provider: { '@id': IDS.biz }, areaServed: 'Jaipur' });
+    }
+    if (p.kind === 'service') g.push({ '@type': 'Service', name: p.h1, serviceType: p.name, description: p.desc, url, provider: { '@id': IDS.biz }, areaServed: id === 'corporate' ? 'Jaipur' : ['Udaipur', 'Kota', 'Ajmer', 'Rajasthan'] });
+    if (p.b && !p.b.sample && !p.noindex) g.push(eventLd(p.b, L, url));
+
+    const pic = p.kind === 'practice' ? art(id) : id === 'about' && cfg.photos?.teacher && copyPhoto(cfg.photos.teacher) ? `<img src="${up()}photos/${cfg.photos.teacher}" alt="${esc(u.teacher)}">` : p.b?.id ? art(p.b.id) : '';
+    const main = home ? `<section class="hero"><div class="in"><div class="txt"><h1>${p.h1}</h1><p>${p.lead}</p><div class="go">${wa()}<a class="btn line" href="#dates">${t('See batch dates', 'बैच की तारीखें देखें')}</a></div><p class="cred">${t('Isha-certified Hatha Yoga teacher since 2014', '2014 से ईशा-प्रमाणित हठ योग शिक्षक')}</p></div><div class="pic">${A.hero()}</div></div></section>${body}`
+      : `<div class="in page"><nav class="crumb" aria-label="${t('You are here', 'आप यहाँ हैं')}">${trail.map(([i, n], k) => (k === trail.length - 1 ? `<span aria-current="page">${n}</span>` : `<a href="${to(PATHS[i].path)}">${n}</a><span aria-hidden="true">/</span>`)).join('')}</nav><div class="head${pic ? '' : ' solo'}"><div><h1>${p.h1}</h1><p>${p.lead}</p>${p.kind === 'practice' ? `<div class="go">${wa(t(`Namaskaram, please tell me about the next ${p.name} batch in Jaipur.`, `नमस्कार, कृपया जयपुर में ${p.name} के अगले बैच के बारे में बताएँ।`), t('Ask about the next batch', 'अगले बैच के बारे में पूछें'))}</div>` : ''}</div>${pic ? `<div class="art">${pic}</div>` : ''}</div>${body}${p.kind === 'article' ? `<p class="src" style="margin-top:2.500em">${t('Published by Sri Yoga, Jaipur.', 'प्रकाशक: श्री योग, जयपुर।')} ${u.updated} ${B.dateRange(p.updated, p.updated, L).replace(/^\S+, /, '')}.</p>` : ''}${p.related?.length ? `<section class="next"><h2>${u.related}</h2><ul>${p.related.map(i => `<li>${link(i, PATHS[i].name)}</li>`).join('')}</ul></section>` : ''}</div>`;
+
+    const alt = ['en', 'hi'].map(l => `<link rel="alternate" hreflang="${l}" href="${urlOf(l, p.path)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${urlOf('en', p.path)}">`;
+    const html = `<!DOCTYPE html>
+<html lang="${L}"><head><meta charset="utf-8"><title>${esc(p.title)}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(p.desc)}">
+${PREVIEW ? '<meta name="claude:search" content="Preview of a bilingual English and Hindi website for a hatha yoga studio in Jaipur. Visitors read about four practices, see sample batch dates and book on WhatsApp. Calm stone, umber and olive colours with an arched window illustration.">\n' : ''}${noidx ? '<meta name="robots" content="noindex,follow">' : `<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1"><link rel="canonical" href="${url}">${alt}`}
+<meta property="og:type" content="${p.kind === 'article' ? 'article' : 'website'}"><meta property="og:site_name" content="Sri Yoga"><meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="${esc(p.desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-${L}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="${L}_IN"><meta property="og:locale:alternate" content="${oth}_IN"><meta name="twitter:card" content="summary_large_image">
+${home && cfg.googleVerification ? `<meta name="google-site-verification" content="${esc(cfg.googleVerification)}">` : ''}${home && cfg.bingVerification ? `<meta name="msvalidate.01" content="${esc(cfg.bingVerification)}">` : ''}<meta name="theme-color" content="#F6F5F2">
+<link rel="icon" href="${up()}favicon.svg" type="image/svg+xml"><link rel="icon" href="${up()}icon-48.png" sizes="48x48"><link rel="apple-touch-icon" href="${up()}apple-touch-icon.png"><link rel="manifest" href="${up()}site.webmanifest">
+<link rel="preload" href="${up()}fonts/${L === 'hi' ? 'anek-devanagari' : 'anek-latin'}.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${up()}style.css">
+${ld(g)}${cfg.ga4Id && !PREVIEW ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(cfg.ga4Id)}"></script><script>window.dataLayer=[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date);gtag('config','${esc(cfg.ga4Id)}');addEventListener('click',e=>{const a=e.target.closest('a');if(a&&/wa\\.me|^tel:/.test(a.href))gtag('event','contact',{method:a.href.startsWith('tel')?'call':'whatsapp'})})</script>` : ''}</head>
+<body data-phone="${cfg.phone}"${SHEET && !PREVIEW ? ` data-sheet="${esc(SHEET)}"` : ''}><a class="skip" href="#main">${u.skip}</a>
+<header class="top"><div class="in"><a class="logo" href="${to('')}">${A.mark()}<div><b>${u.brand}</b><span>${u.place}</span></div></a><nav class="main" aria-label="${u.menu}">${nav}</nav><a class="lang" lang="${oth}" hreflang="${oth}" href="${to(p.path, oth)}">${L === 'hi' ? 'English' : 'हिन्दी'}</a>${wa(u.hello, u.wa)}<details class="m"><summary>${u.menu}</summary><nav aria-label="${u.menu}">${nav}</nav></details></div></header>
+<main id="main">${main}</main>
+<footer class="end"><div class="in"><div class="grid"><div><a class="logo" href="${to('')}">${A.mark({ arch: '#F3EEE6', body: '#4A3F36' })}<div><b>${u.brand}</b><span>${u.place}</span></div></a><p>${u.foot}</p></div><div><h2>${PATHS.practices.name}</h2><ul>${ids.map(i => `<li>${link(i, B.PRACTICES[i][L])}</li>`).join('')}</ul></div><div><h2>${t('More', 'और')}</h2><ul>${['batches', 'corporate', 'workshops', 'guides', 'faq', 'about'].map(i => `<li>${link(i, PATHS[i].name)}</li>`).join('')}</ul></div><div><h2>${t('Contact', 'संपर्क')}</h2><p>${u.address}</p><ul><li><a href="tel:+${cfg.phone}">${cfg.phoneDisplay}</a></li><li><a href="${esc(cfg.mapsUrl)}">${u.directions}</a></li><li><a href="${esc(cfg.instagram)}" rel="me">Instagram</a></li></ul></div></div><div class="small"><p>${u.health}</p><p>${u.indep}</p></div></div></footer>
+<div class="dock"><a href="tel:+${cfg.phone}">${ICON.tel}${u.call}</a><a class="w" href="${esc(B.waLink(cfg.phone, u.hello))}">${ICON.wa}${u.wa}</a><a href="${to('batches')}">${ICON.cal}${u.nav[1][1]}</a></div>
+<script type="module" src="${up()}js/site.mjs"></script></body></html>`;
+    const f = path.join(OUT, dirOf(L, p.path), 'index.html'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, html);
+    built.push({ L, path: p.path, url, noindex: noidx, kind: p.kind, updated: ['home', 'batches', 'practice', 'batch'].includes(p.kind) && state.changed > (p.updated || '2026-12-24') ? state.changed : p.updated || '2026-12-24' });
+  }
+}
+function qa(r) { const s = v => v.replace(/<[^>]+>/g, ''); return r.map(([q, a]) => ({ '@type': 'Question', name: s(q), acceptedAnswer: { '@type': 'Answer', text: s(a) } })); }
+function stub() { const e = () => ''; return Object.fromEntries(['wa', 'batches', 'practices', 'compare', 'table', 'steps', 'checks', 'plain', 'facts', 'faq', 'cta', 'form', 'visit', 'testimonials', 'guideList'].map(k => [k, e])); }
+
+// 4. Write everything
+fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+fs.cpSync(at('src/assets'), OUT, { recursive: true, filter: s => !/OFL\.txt$|README/.test(s) }); fs.copyFileSync(at('src/style.css'), path.join(OUT, 'style.css'));
+fs.mkdirSync(path.join(OUT, 'js')); for (const [a, b] of [['src/site.mjs', 'site.mjs'], ['src/lib/batches.mjs', 'batches.mjs']]) fs.copyFileSync(at(a), path.join(OUT, 'js', b));
+renderLang('en'); renderLang('hi');
+const live = built.filter(p => !p.noindex);
+if (!PREVIEW) {
+  fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${live.map(p => `<url><loc>${p.url}</loc><lastmod>${p.updated}</lastmod>${['en', 'hi'].map(l => `<xhtml:link rel="alternate" hreflang="${l}" href="${urlOf(l, p.path)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${urlOf('en', p.path)}"/></url>`).join('\n')}\n</urlset>\n`);
+  fs.writeFileSync(path.join(OUT, 'robots.txt'), `# Search engines and AI assistants are welcome.\nUser-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  fs.writeFileSync(path.join(OUT, cfg.indexNowKey + '.txt'), cfg.indexNowKey); fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+  if (cfg.customDomain) fs.writeFileSync(path.join(OUT, 'CNAME'), cfg.customDomain);
+  const h = fs.readFileSync(path.join(OUT, 'contact/index.html'), 'utf8');
+  fs.writeFileSync(path.join(OUT, '404.html'), `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Page not found | Sri Yoga</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="stylesheet" href="${SITE}/style.css"></head><body><main class="in page"><div style="width:72px;margin-bottom:24px">${A.mark()}</div><h1>This page is not here</h1><p>The link may be old, or a batch may have ended.<br><span lang="hi">यह पेज नहीं मिला। हो सकता है लिंक पुराना हो या बैच पूरा हो चुका हो।</span></p><div class="go"><a class="btn" href="${SITE}/">Go to Sri Yoga</a><a class="btn line" href="${SITE}/batches/">See batches</a></div></main></body></html>`);
+}
+fs.writeFileSync(path.join(OUT, 'site.webmanifest'), JSON.stringify({ name: 'Sri Yoga', short_name: 'Sri Yoga', start_url: './', display: 'browser', background_color: '#F6F5F2', theme_color: '#F6F5F2', icons: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }));
+console.log(`Built ${built.length} pages (${live.length} for search engines), ${batches.length} upcoming batches, ${past.length} ended.`);
