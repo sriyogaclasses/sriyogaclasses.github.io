@@ -42,4 +42,13 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'Intersecti
   document.querySelectorAll(sel).forEach(x => { if (!x.parentElement.closest(sel) && x.getBoundingClientRect().top > innerHeight) enter.observe(x); });
   const art = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { art.unobserve(e.target); e.target.classList.add('play'); } }), { threshold: .3 });
   document.querySelectorAll('.art').forEach(a => art.observe(a));
+
+  // The birds on the home page fly all the time, so they come with a pause button. They rest while off screen to save battery.
+  const pic = document.querySelector('.hero .pic'), b = pic?.querySelector('.pause');
+  if (b) {
+    const names = [b.getAttribute('aria-label'), b.dataset.play];
+    pic.classList.add('live'); b.hidden = false;
+    b.addEventListener('click', () => b.setAttribute('aria-label', names[+pic.classList.toggle('still')]));
+    new IntersectionObserver(([e]) => pic.classList.toggle('away', !e.isIntersecting)).observe(pic);
+  }
 }

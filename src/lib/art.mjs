@@ -40,6 +40,9 @@ const ridge = (y, pts, c, extra = '') => `<path d="M0 ${y}${pts}L560 700L0 700Z"
 export function hero(id = 'h') {
   const W = 560, H = 700, a = archPath(500, 640, 5, 0.45, 30, 30), wall = [];
   for (let x = 300; x < 545; x += 11) wall.push(`<rect x="${x}" y="${f(352 - (x - 300) * 0.16)}" width="6.5" height="9" rx="2"/>`);
+  // Each bird starts where it is drawn, then crosses the sky and comes round again: [x, y, size, seconds to cross].
+  const birds = [[137, 210, 1, 24], [181, 184, 0.78, 29], [429, 232, 0.84, 33]]
+    .map(([x, y, z, t], i) => `<g class="fly" style="--a:${-x - 40}px;--b:${600 - x}px;--t:${t}s;--d:${f(-t * (x + 40) / 640)}s"><g class="bob" style="--t:${f(3.1 + i * 0.6)}s"><g transform="translate(${x} ${y}) scale(${z})" style="--t:${f(0.44 + i * 0.05)}s"><path class="wing l" d="M0 0Q-7-12-21-7"/><path class="wing r" d="M0 0Q7-12 21-7"/></g></g></g>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="scene" aria-hidden="true">
 <defs><clipPath id="${id}c"><path d="${a}"/></clipPath>
 <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C7DDD9"/><stop offset=".5" stop-color="#F7DDAE"/></linearGradient>
@@ -47,7 +50,7 @@ export function hero(id = 'h') {
 <path d="${archPath(560, 700, 5, 0.45)}" fill="#E0AF86"/><path d="${archPath(530, 670, 5, 0.45, 15, 15)}" fill="#C98A5E"/>
 <g clip-path="url(#${id}c)"><rect width="560" height="700" fill="url(#${id}s)"/>
 <g class="sunrise"><circle cx="280" cy="292" r="150" fill="#FBE3B4"/><circle cx="280" cy="292" r="108" fill="#E9A740"/></g>
-<g class="birds" fill="none" stroke="#8B5D42" stroke-width="2.6" stroke-linecap="round"><path d="M120 214q9-9 17 0q8-9 17 0"/><path d="M166 188q7-7 13 0q6-7 13 0"/><path d="M416 236q7-7 13 0q6-7 13 0"/></g>
+<g fill="none" stroke="#7A4A30" stroke-width="3.1" stroke-linecap="round">${birds}</g>
 ${ridge(352, 'C70 322 120 340 180 352S290 366 340 350S470 300 560 316', '#DDB88C')}
 <g fill="#C0906A">${wall.join('')}<path d="M294 366L560 318L560 332L294 382Z"/><path d="M430 340v-38q17-18 34 0v32zM447 292v-12" stroke="#C0906A" stroke-width="3"/><path d="M516 326v-30q12-13 24 0v26z"/></g>
 ${ridge(410, 'C90 372 160 392 230 412S400 440 560 384', '#B98552')}
