@@ -37,6 +37,22 @@ The published sheet is public. Never type student names, phone numbers or paymen
 
 Use JPG files about 1600 px wide and under 300 KB. Only use photos and quotes from people who agreed.
 
+## Approving new guides
+
+New guides start as drafts. They open from https://sriyogaclasses.github.io/review/ but are hidden from search engines and menus. To publish one, add its id from `src/guides.mjs` to `approvedGuides` in `site.config.json`, for example `["g-fees", "g-gym"]`, or use `"all"`. Approved guides join the menus, related links and sitemap on their own.
+
+## City, company and student pages
+
+Add real details to `data/stories.json`. A page appears only when its details are complete, so half-filled entries stay off the site.
+
+```json
+{ "cities": [{ "city": "Udaipur", "name": {"en": "Udaipur", "hi": "उदयपुर"}, "venue": {"en": "Hall name", "hi": "हॉल का नाम"}, "about": {"en": "At least 40 words about the workshop", "hi": "..."}, "photo": "udaipur.jpg", "photoAlt": {"en": "...", "hi": "..."} }],
+  "companies": [{ "company": "Name", "permission": true, "about": {"en": "At least 40 words", "hi": "..."} }],
+  "students": [{ "name": {"en": "Name, city"}, "permission": true, "words": {"en": "Their words", "hi": "..."} }] }
+```
+
+Put photos in `src/assets/photos/`. Companies, students and quotes need `"permission": true`, and the student page appears once there are three stories.
+
 ## Get found (once, after it is online)
 
 Search engines may list the site. To hide it again, set `"hiddenFromSearch": true` in `site.config.json`.

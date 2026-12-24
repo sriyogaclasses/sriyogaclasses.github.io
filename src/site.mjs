@@ -1,5 +1,5 @@
 // Runs in the visitor's browser: loads the newest batches from the sheet, and opens WhatsApp from the form.
-import { readBatches, batchCard, emptyState } from './batches.mjs';
+import { inList, readBatches, batchCard, emptyState } from './batches.mjs';
 const L = document.documentElement.lang === 'hi' ? 'hi' : 'en', d = document.body.dataset;
 
 document.querySelectorAll('form[data-msg]').forEach(f => f.addEventListener('submit', e => {
@@ -16,7 +16,7 @@ if (d.sheet && lists.length) {
     const { batches } = readBatches(csv);
     for (const ul of lists) {
       const k = ul.dataset.batches, links = JSON.parse(ul.dataset.links || '{}');
-      let b = batches.filter(x => !k || (k === 'outside' ? x.city.toLowerCase() !== 'jaipur' : x.id === k));
+      let b = batches.filter(x => inList(x, k));
       if (+ul.dataset.max) b = b.slice(0, +ul.dataset.max);
       ul.innerHTML = b.length ? b.map(x => batchCard(x, L, { phone: d.phone, href: links[x.slug] || '' })).join('') : emptyState(L, { phone: d.phone });
     }

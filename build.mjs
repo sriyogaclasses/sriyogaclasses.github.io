@@ -1,7 +1,7 @@
 // Builds the whole website into dist/. Run: node build.mjs   (no packages to install)
 // PREVIEW=1 node build.mjs  shows the sample batches and hides the site from search engines.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import * as B from './src/lib/batches.mjs'; import * as A from './src/lib/art.mjs'; import { pages, ui, practiceFacts } from './src/content.mjs';
+import * as B from './src/lib/batches.mjs'; import * as A from './src/lib/art.mjs'; import { pages, ui, practiceFacts } from './src/content.mjs'; import { storyPages } from './src/stories.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(ROOT, ...p), OUT = process.env.OUT || at('dist');
 const cfg = JSON.parse(fs.readFileSync(at('site.config.json'), 'utf8')), PREVIEW = !!process.env.PREVIEW, SHEET = process.env.SHEET_CSV_URL || cfg.sheetCsvUrl;
@@ -27,6 +27,7 @@ if (!PREVIEW) {
   state.month = today.slice(0, 7); // changes monthly, which keeps the hourly GitHub schedule active
   fs.writeFileSync(stateFile, JSON.stringify(state, null, 1) + '\n');
 }
+const stories = JSON.parse(fs.readFileSync(at('data/stories.json'), 'utf8'));
 const past = PREVIEW ? [] : Object.values(state.archive).filter(a => !batches.some(b => b.slug === a.slug));
 
 // 2. Helpers
@@ -59,13 +60,13 @@ function renderLang(L) {
   const up = () => '../'.repeat(dirOf(L, here).split('/').length - 1) || './';
   const to = (p, l = L) => { const d = dirOf(l, p); return up() + d + (PREVIEW ? 'index.html' : '') || './'; };
   const byId = id => all.find(p => p.id === id);
-  const PATHS = Object.fromEntries(pages({ t, L, u, link: () => '', ...stub() }).map(p => [p.id, p]));
+  const PATHS = Object.fromEntries(pages({ t, L, u, link: () => '', approved: cfg.approvedGuides || [], ...stub() }).map(p => [p.id, p]));
   const link = (id, text) => `<a href="${to(PATHS[id].path)}">${text}</a>`;
   const wa = (msg = u.hello, text = t('Message on WhatsApp', 'WhatsApp पर लिखें'), c = '') => `<a class="btn ${c}" href="${esc(B.waLink(cfg.phone, msg))}">${ICON.wa}${text}</a>`;
   const art = id => (cfg.photos?.[id] && copyPhoto(cfg.photos[id]) ? `<img src="${up()}photos/${cfg.photos[id]}" alt="${esc(PATHS[id]?.name || '')}" loading="lazy">` : A.practiceArt(id));
   const bPath = b => `batches/${b.slug}`;
   const list = (k, max = 0) => {
-    let b = batches.filter(q => !k || (k === 'outside' ? q.city.toLowerCase() !== 'jaipur' : q.id === k)); if (max) b = b.slice(0, max);
+    let b = batches.filter(q => !k || B.inList(q, k)); if (max) b = b.slice(0, max);
     const links = Object.fromEntries(b.map(q => [q.slug, to(bPath(q))]));
     return `${b.some(q => q.sample) ? `<p class="note">${u.sampleNote}</p>` : ''}<ul class="batches" data-batches="${k || ''}"${max ? ` data-max="${max}"` : ''} data-links="${esc(JSON.stringify(links))}">${b.length ? b.map(q => B.batchCard(q, L, { phone: cfg.phone, href: links[q.slug] })).join('') : B.emptyState(L, { phone: cfg.phone })}</ul>`;
   };
@@ -74,7 +75,7 @@ function renderLang(L) {
   const map = () => `<div class="map"><iframe src="${esc(cfg.mapEmbedUrl)}&amp;hl=${L}" title="${t('Map showing Sri Yoga in Chitrakoot, Jaipur', 'चित्रकूट, जयपुर में श्री योग का नक्शा')}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" tabindex="-1" inert></iframe><a href="${esc(cfg.mapsUrl)}" target="_blank" rel="noopener"><b class="here" aria-hidden="true"><svg viewBox="0 0 40 50"><path d="M20 49C20 49 38 31 38 19A18 18 0 0 0 2 19C2 31 20 49 20 49Z" fill="#7A361C" stroke="#fff" stroke-width="2.500"/><g transform="translate(11.500 7) scale(.17)"><path d="M50 55C61 55 66 62 69 74C71 84 78 91 87 96C93 100 91 109 83 109L17 109C9 109 7 100 13 96C22 91 29 84 31 74C34 62 39 55 50 55Z" fill="#fff"/><circle cx="50" cy="36" r="15" fill="#E3A23A"/></g></svg>${u.brand}</b><span>${ICON.pin}${t('Open in Google Maps', 'Google Maps में खोलें')}</span></a></div>`;
   const photo = sizes => `<figure class="shot"><picture><source type="image/webp" srcset="${[480, 760, 1020].map(w => `${up()}media/hatha-yoga-class-${w}.webp ${w}w`).join(', ')}" sizes="${sizes}"><img src="${up()}media/hatha-yoga-class-760.jpg" width="1020" height="1020" alt="${t('A Hatha Yoga class group of men and women with their teacher in a white kurta, seated on yoga mats in a bright hall', 'उजले हॉल में योग मैट पर बैठे पुरुष और महिलाएँ, सफ़ेद कुर्ते में अपने हठ योग शिक्षक के साथ')}" loading="lazy" decoding="async"></picture><figcaption>${t('A Hatha Yoga class group', 'हठ योग कक्षा का समूह')}</figcaption></figure>`;
   const video = () => `<figure class="shot film"><video controls loop muted playsinline preload="none" width="540" height="720" poster="${up()}media/angamardana-practice.webp" aria-label="${t('Silent 15-second video of Angamardana practice', 'अंगमर्दन अभ्यास का 15 सेकंड का बिना आवाज़ वाला वीडियो')}"><source src="${up()}media/angamardana-practice.mp4" type="video/mp4"></video><button class="play-btn" hidden><span>${ICON.play}</span>${t('Play video', 'वीडियो चलाएँ')}</button><figcaption>${t('Angamardana outdoors: wide-legged forward bends, seated and then standing. No sound.', 'खुले में अंगमर्दन: पैर फैलाकर आगे झुकना, पहले बैठकर और फिर खड़े होकर। वीडियो में आवाज़ नहीं है।')}</figcaption></figure>`;
-  const x = { t, L, u, link, wa, photo, video,
+  const x = { t, L, u, link, wa, photo, video, up, approved: cfg.approvedGuides || [],
     batches: list,
     practices: () => `<ul class="prac">${ids.map(i => `<li><a href="${to(i)}"><div class="art">${art(i)}</div><h3>${B.PRACTICES[i][L]}</h3><b>${F[i].count}</b><p>${F[i].card}</p></a></li>`).join('')}</ul>`,
     compare: () => x.table([t('Practice', 'अभ्यास'), t('Made up of', 'संरचना'), t('Pace', 'गति'), t('Effort', 'मेहनत'), t('Minimum age', 'न्यूनतम आयु')], ids.map(i => [link(i, B.PRACTICES[i][L]), F[i].count, F[i].pace, F[i].effort, t(`${F[i].age} years`, `${F[i].age} वर्ष`)])),
@@ -87,7 +88,7 @@ function renderLang(L) {
     form: () => `<form data-msg="${esc(u.form.msg)}"><h2>${u.form.h}</h2><p>${u.form.p}</p><label for="f-name">${u.form.name}<input id="f-name" name="name" autocomplete="name" required maxlength="60"></label><label for="f-what">${u.form.what}<select id="f-what" name="what">${[u.form.opts[0], ...ids.map(i => B.PRACTICES[i][L]), ...u.form.opts.slice(1)].map(o => `<option>${o}</option>`).join('')}</select></label><label for="f-when">${u.form.when}<select id="f-when" name="when">${u.form.times.map(o => `<option>${o}</option>`).join('')}</select></label><button class="btn">${ICON.wa}${u.form.send}</button></form>`,
     visit: big => `<div class="visit"><h2>${t('Visit the studio', 'स्टूडियो का पता')}</h2><address>${u.address}<br>${u.landmark}</address><p><a class="tel" href="tel:+${cfg.phone}">${cfg.phoneDisplay}</a></p><div class="go">${big ? wa() : ''}<a class="btn line" href="${esc(cfg.directionsUrl)}">${ICON.pin}${u.directions}</a></div>${map()}<p>${t('Learned with us before?', 'पहले हमसे सीख चुके हैं?')} <a href="${esc(cfg.reviewUrl)}">${u.review}</a></p></div>`,
     testimonials: () => (cfg.testimonials.length ? `<section class="band stone"><div class="in"><h2>${t('What students say', 'विद्यार्थी क्या कहते हैं')}</h2><div class="quotes">${cfg.testimonials.map(q => `<blockquote><p>${esc(q[L] || q.en)}</p><footer>${esc(q.name)}</footer></blockquote>`).join('')}</div></div></section>` : '') + gallery(),
-    guideList: () => `<ul class="guides">${Object.values(PATHS).filter(p => p.kind === 'article').map(p => `<li><h2>${link(p.id, p.h1)}</h2><p>${p.desc}</p></li>`).join('')}</ul>`
+    guideList: (drafts = false) => `<ul class="guides">${Object.values(PATHS).filter(p => p.kind === 'article' && !!p.draft === drafts).map(p => `<li><h2>${link(p.id, p.h1)}</h2><p>${p.desc}</p></li>`).join('')}</ul>`
   };
   function gallery() { const g = (cfg.gallery || []).filter(p => copyPhoto(p.file)); return g.length ? `<section class="band white"><div class="in"><h2>${t('Inside our classes', 'हमारी कक्षाओं की झलक')}</h2><div class="photos">${g.map(p => `<img src="${up()}photos/${p.file}" alt="${esc(p[L] || p.en)}" loading="lazy">`).join('')}</div></div></section>` : ''; }
 
@@ -98,11 +99,15 @@ function renderLang(L) {
       body: () => ended ? `<section>${list(b.id)}</section>` : `${b.sample ? `<p class="note">${u.sampleNote}</p>` : ''}${x.facts([[t('Dates', 'तारीखें'), esc(d)], [t('Time', 'समय'), esc(B.timeRange(b, L))], [t('Language', 'भाषा'), esc(b.language ? B.lName(b.language, L) : t('Ask on WhatsApp', 'WhatsApp पर पूछें'))], [t('Fee', 'शुल्क'), esc(B.feeOf(b, L))], [t('Seats', 'सीटें'), B.statusOf(b, L)]])}<section class="cols"><div><h2>${t('Where', 'स्थान')}</h2><p>${b.city.toLowerCase() === 'jaipur' && !b.venue ? `${u.address}<br>${u.landmark}<br><a href="${esc(cfg.mapsUrl)}">${u.directions}</a>` : esc([b.venue, c].filter(Boolean).join(', '))}</p>${b.note ? `<p>${esc(b.note)}</p>` : ''}</div><div><h2>${t('Before you book', 'बुकिंग से पहले')}</h2><p>${p ? link(b.id, t(`Check who should not join ${n}`, `देखें कि ${n} किन्हें नहीं करनी चाहिए`)) + '<br>' : ''}${link('g-prepare', t('See when to eat before class', 'देखें कि कक्षा से पहले कब खाना है'))}</p><p>${wa(B.bookMsg(b, L), t('Book on WhatsApp', 'WhatsApp पर बुक करें'))}</p></div></section>`, related: [b.id || 'practices', 'batches', 'g-prepare'].filter(i => PATHS[i]) };
   };
   const extra = [...batches.map(b => batchPage(b)), ...past.map(b => batchPage(b, true))];
+  const st = storyPages(x, stories, esc); if (L === 'en') st.left.forEach(warn);
+  extra.push(...st.pages);
   all = Object.values(PATHS).concat(extra); for (const e of extra) PATHS[e.id] = e;
+  const group = k => { const g = st.pages.filter(p => p.group === k); return g.length ? `<section class="next"><h2>${k === 'cities' ? t('Cities', 'शहर') : k === 'companies' ? t('Teams we have taught', 'जिन टीमों को सिखाया') : t('In their words', 'उनके शब्दों में')}</h2><ul>${g.map(p => `<li>${link(p.id, p.name)}</li>`).join('')}</ul></section>` : ''; };
 
   for (const id of all.map(p => p.id)) {
-    here = byId(id).path; let p = extra.find(e => e.id === id) || pages(x).find(q => q.id === id); const body = typeof p.body === 'function' ? p.body() : p.body;
-    const home = p.kind === 'home', url = urlOf(L, p.path), oth = L === 'hi' ? 'en' : 'hi', noidx = PREVIEW || cfg.hiddenFromSearch || p.noindex;
+    here = byId(id).path; let p = extra.find(e => e.id === id) || pages(x).find(q => q.id === id); if (st.pages.some(e => e.id === id)) p = storyPages(x, stories, esc).pages.find(e => e.id === id);
+    const body = (p.draft ? `<p class="alert">${t('Draft for Bhavesh ji to check. It is hidden from Google and the site menus.', 'भावेश जी की जाँच के लिए ड्राफ़्ट। यह Google और साइट के मेनू में नहीं दिखता।')} ${link('review', t('See all drafts', 'सभी ड्राफ़्ट देखें'))}</p>` : '') + (typeof p.body === 'function' ? p.body() : p.body) + ({ workshops: () => group('cities'), corporate: () => group('companies'), about: () => group('students') }[id]?.() || '');
+    const home = p.kind === 'home', url = urlOf(L, p.path), oth = L === 'hi' ? 'en' : 'hi', noidx = PREVIEW || cfg.hiddenFromSearch || p.draft || p.noindex;
     const nav = u.nav.map(([i, n]) => `<a href="${to(PATHS[i].path)}"${i === id || i === p.parent || (i === 'practices' && p.kind === 'practice') ? ' aria-current="page"' : ''}>${n}</a>`).join('');
     const trail = home ? [] : [['home', t('Home', 'होम')], ...(p.kind === 'practice' ? [['practices', PATHS.practices.name]] : p.parent ? [[p.parent, PATHS[p.parent].name]] : []), [id, p.name]];
     const g = [studio(t), person(t), { '@type': 'WebSite', '@id': IDS.web, url: SITE + '/', name: 'Sri Yoga', alternateName: 'श्री योग', inLanguage: ['en-IN', 'hi-IN'], publisher: { '@id': IDS.biz } },
@@ -114,7 +119,7 @@ function renderLang(L) {
       const mine = batches.filter(b => b.id === id && !b.sample && b.status !== 'cancelled');
       g.push(mine.some(b => b.fee) ? { '@type': 'Course', name: p.name, description: p.desc, url, provider: { '@id': IDS.biz }, offers: mine.filter(b => b.fee).map(b => ({ '@type': 'Offer', category: 'Paid', price: b.fee, priceCurrency: 'INR' })), hasCourseInstance: mine.map(b => ({ '@type': 'CourseInstance', courseMode: 'Onsite', startDate: b.start, endDate: b.end, location: b.city, instructor: { '@id': IDS.person }, courseWorkload: `PT${B.days(b) * 2}H` })) } : { '@type': 'Service', name: p.h1, serviceType: p.name, description: p.desc, url, provider: { '@id': IDS.biz }, areaServed: 'Jaipur' });
     }
-    if (p.kind === 'service') g.push({ '@type': 'Service', name: p.h1, serviceType: p.name, description: p.desc, url, provider: { '@id': IDS.biz }, areaServed: id === 'corporate' ? 'Jaipur' : ['Udaipur', 'Kota', 'Ajmer', 'Rajasthan'] });
+    if (p.kind === 'service') g.push({ '@type': 'Service', name: p.h1, serviceType: p.name, description: p.desc, url, provider: { '@id': IDS.biz }, areaServed: p.area || id === 'corporate' ? p.area || 'Jaipur' : ['Udaipur', 'Kota', 'Ajmer', 'Rajasthan'] });
     if (/<video/.test(body)) g.push({ '@type': 'VideoObject', name: t('Angamardana practice, Sri Yoga', 'अंगमर्दन अभ्यास, श्री योग'), description: t('A silent demonstration of seated and standing wide-legged forward bends from Angamardana, a 31-step Hatha Yoga practice that needs no equipment.', 'बिना उपकरण वाले 31 चरणों के हठ योग अभ्यास अंगमर्दन में बैठकर और खड़े होकर आगे झुकने का बिना आवाज़ वाला प्रदर्शन।'), thumbnailUrl: [SITE + '/media/angamardana-practice.jpg'], contentUrl: SITE + '/media/angamardana-practice.mp4', uploadDate: '2026-12-24T12:00:00+05:30', duration: 'PT15S', inLanguage: 'zxx' });
     if (p.b && !p.b.sample && !p.noindex) g.push(eventLd(p.b, L, url));
 

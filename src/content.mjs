@@ -1,6 +1,8 @@
 // All words on the site, English and Hindi side by side: t('English', 'हिन्दी').
 // Edit the words between the quotes. Nothing else needs to change.
 
+import { guides } from './guides.mjs';
+
 const ISHA_SK = 'https://isha.sadhguru.org/yoga-meditation/in/en/surya-kriya';
 const ISHA_HY = 'https://isha.sadhguru.org/yoga-meditation/in/en/hatha-yoga';
 const ISHA_EU = 'https://eu.sadhguru.org/hatha-yoga-en/';
@@ -163,5 +165,9 @@ ${x.testimonials()}
       [t('Is Sri Yoga part of Isha Foundation?', 'क्या श्री योग ईशा फ़ाउंडेशन का हिस्सा है?'), t('No. Bhavesh Kanth is an Isha-certified Hatha Yoga teacher who teaches independently. Isha Foundation does not organise, conduct or manage these programs.', 'नहीं। भावेश कांत ईशा-प्रमाणित हठ योग शिक्षक हैं और स्वतंत्र रूप से सिखाते हैं। ईशा फ़ाउंडेशन इन कार्यक्रमों का आयोजन या संचालन नहीं करता।')]
     ];
   }
-  return list;
+  const more = guides(x, x.approved), drafts = more.filter(q => q.draft);
+  // Approved guides are linked from the pages they belong with.
+  for (const q of more) if (!q.draft) for (const id of q.from) list.find(l => l.id === id)?.related.push(q.id);
+  if (drafts.length) list.push({ id: 'review', path: 'review', kind: 'review', noindex: true, name: t('Pages to approve', 'जाँच के लिए पेज'), title: t('New pages for Bhavesh ji to check | Sri Yoga', 'भावेश जी की जाँच के लिए नए पेज | श्री योग'), desc: t('Private checklist of new guides waiting for approval before they are shown in search engines and site menus.', 'नई जानकारी वाले पेजों की सूची, जो स्वीकृति के बाद ही सर्च इंजन और मेनू में दिखेंगे।'), h1: t('New pages to check', 'जाँच के लिए नए पेज'), lead: t(`${drafts.length} new guides are ready. They are hidden from Google and from the menus until Bhavesh ji approves them.`, `${drafts.length} नई जानकारियाँ तैयार हैं। भावेश जी की स्वीकृति तक ये Google और मेनू में नहीं दिखेंगी।`), body: x.guideList(true), related: [] });
+  return list.concat(more);
 }

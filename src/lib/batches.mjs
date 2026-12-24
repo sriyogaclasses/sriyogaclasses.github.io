@@ -76,6 +76,8 @@ export function readBatches(csv, { today = todayIST(), samples = false } = {}) {
   return { batches: out, problems };
 }
 
+// Which list a batch belongs in: '' all, 'outside' other cities, 'city:udaipur' one city, or a practice id.
+export const inList = (b, k) => !k || (k === 'outside' ? b.city.toLowerCase() !== 'jaipur' : k.startsWith('city:') ? b.city.toLowerCase() === k.slice(5) : b.id === k);
 const D = s => new Date(s + 'T00:00:00Z');
 export function dateRange(a, b, L) {
   const x = D(a), y = D(b), m = MON[L], one = d => `${d.getUTCDate()} ${m[d.getUTCMonth()]}`;
