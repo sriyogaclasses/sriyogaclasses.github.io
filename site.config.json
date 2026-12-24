@@ -9,7 +9,7 @@
   "instagram": "https://www.instagram.com/shailendrakanth/",
   "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Sri%20Yoga%20Chitrakoot%20Jaipur&query_place_id=ChIJ60cmXH-1bTkRaWYfoFzNmWw",
   "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=Sri%20Yoga%20Chitrakoot%20Jaipur&destination_place_id=ChIJ60cmXH-1bTkRaWYfoFzNmWw",
-  "mapEmbedUrl": "https://maps.google.com/maps?cid=7825511625240045161&z=16&output=embed",
+  "mapEmbedUrl": "https://maps.google.com/maps?q=26.904054,75.730573&z=16&output=embed",
   "reviewUrl": "https://search.google.com/local/writereview?placeid=ChIJ60cmXH-1bTkRaWYfoFzNmWw",
   "address": { "street": "E3/97, E Block, Chitrakoot", "area": "Vaishali Nagar", "city": "Jaipur", "region": "Rajasthan", "pin": "302021" },
   "geo": { "lat": 26.904054, "lng": 75.730573 },

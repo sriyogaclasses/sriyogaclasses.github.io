@@ -128,11 +128,12 @@ form{align-self:start}
 .watch .film{max-width:380px}.group .shot{max-width:620px}
 .map{position:relative;height:270px;margin:20px 0;border-radius:14px;overflow:hidden;background:#E8E2D2;border:1px solid var(--line)}.map iframe{width:100%;height:100%;border:0;display:block}
 .map a{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-start;padding:0 0 34px 12px;text-decoration:none}.map a:focus-visible{outline-offset:-4px;border-radius:14px}
-.map a span{display:inline-flex;align-items:center;gap:8px;background:var(--umber);color:#fff;font-weight:600;padding:10px 16px;border-radius:10px;box-shadow:0 6px 18px #2b262240}.map svg{width:20px}
+.map a span{display:inline-flex;align-items:center;gap:8px;background:var(--umber);color:#fff;font-weight:600;padding:10px 16px;border-radius:10px;box-shadow:0 6px 18px #2b262240}.map span svg{width:20px}
+.here{position:absolute;left:50%;top:50%;height:46px;margin:-46px 0 0 -19px;display:flex;align-items:center;gap:4px;color:var(--ink);font-size:17px;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff,0 0 6px #fff}.here svg{width:37px;height:46px;filter:drop-shadow(0 3px 4px #2b262255)}
 
 /* Phones */
 @media(max-width:980px){.see{grid-template-columns:repeat(2,minmax(0,1fr))}.see>div{grid-column:1/-1}}
-@media(max-width:760px){.see{grid-template-columns:minmax(0,1fr)}.watch .film,.see .film{max-width:none}footer li a,footer .grid p a{display:inline-block;padding:7px 0}footer li{padding:2px 0}.crumb a{padding:6px 0}.go .btn{flex:1 1 auto}}
+@media(max-width:760px){.see{grid-template-columns:minmax(0,1fr)}.watch .film,.see .film{max-width:none}footer li a,footer .grid p a{display:inline-block;padding:7px 0}footer li{padding:2px 0}.crumb>*{padding:6px 0}.go .btn{flex:1 1 auto}}
 @media(max-width:600px){.scroll{overflow:visible}table{min-width:0}thead{display:none}table,tbody,tr,tbody th,td{display:block}tbody tr{border-top:2px solid var(--umber);padding:12px 0}tbody th{border:0;padding:0 0 6px;font-size:19px}td{display:grid;grid-template-columns:42% minmax(0,1fr);gap:12px;border:0;padding:6px 0}td:before{content:attr(data-l);color:var(--soft)}}
 
 /* Movement. Everything is visible without it, it stops within 5 seconds, and it is off for people who ask for less motion. */
@@ -140,7 +141,7 @@ form{align-self:start}
 @view-transition{navigation:auto}
 header.top{view-transition-name:site-header}
 html{interpolate-size:allow-keywords;scroll-behavior:smooth}
-.btn,.next a,.lang,nav.main a,.batch,.dock a,.play-btn,.map span{transition:transform .22s cubic-bezier(.2,.8,.3,1),background-color .22s,border-color .22s,box-shadow .22s}
+.btn,.next a,.lang,nav.main a,.batch,.dock a,.play-btn,.map span,.here{transition:transform .22s cubic-bezier(.2,.8,.3,1),background-color .22s,border-color .22s,box-shadow .22s}
 .btn:active,.next a:active,.lang:active,.play-btn:active,.dock a:active{transform:scale(.96)}
 .btn svg,.dock svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 input,select{transition:border-color .2s,box-shadow .2s}input:focus,select:focus{border-color:var(--umber);box-shadow:0 0 0 4px #e3a23a55}
@@ -163,5 +164,5 @@ details.m[open] nav a{animation:drop .3s both}details.m[open] nav a:nth-child(2)
 .batch:hover{transform:translateY(-3px);box-shadow:0 12px 30px #7a361c1f}.next a:hover{transform:translateY(-2px)}
 nav.main a:hover:after{transform:scaleX(1)}.logo:hover .logo-sun{transform:translateY(-7px)}
 .prac a:hover .ray{transform:rotate(7deg)}.prac a:hover .disc{transform:scale(1.07)}.prac a:hover .bar:nth-child(odd){transform:scaleY(.72)}.prac a:hover .bar:nth-child(even){transform:scaleY(1.1)}.prac a:hover .moon{transform:rotate(90deg)}.prac a:hover .el{transform:translateY(-6px)}
-.map a:hover span{transform:translateY(-2px)}.play-btn:hover{transform:scale(1.04)}
+.map a:hover .here{transform:translateY(-5px)}.map a:hover span{transform:translateY(-2px)}.play-btn:hover{transform:scale(1.04)}
 }
