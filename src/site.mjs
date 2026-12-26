@@ -53,3 +53,13 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'Intersecti
     new IntersectionObserver(([e]) => pic.classList.toggle('away', !e.isIntersecting)).observe(pic);
   }
 }
+
+// Facebook posts whose time has come since the site was last built.
+{
+  const ul = document.querySelector('[data-posts]'), soon = document.querySelector('[data-soon]');
+  if (ul && soon) {
+    for (const li of [...soon.content.children]) if (Date.parse(li.dataset.at) <= Date.now()) ul.prepend(li);
+    while (ul.children.length > 3) ul.lastElementChild.remove();
+    ul.hidden = !ul.children.length;
+  }
+}
