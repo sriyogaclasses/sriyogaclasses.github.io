@@ -1,6 +1,6 @@
 // Builds the whole website into dist/. Run: node build.mjs   (no packages to install)
 // PREVIEW=1 node build.mjs  shows the sample batches and hides the site from search engines.
-import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import crypto from 'node:crypto'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import * as B from './src/lib/batches.mjs'; import * as A from './src/lib/art.mjs'; import { pages, ui, practiceFacts } from './src/content.mjs'; import { storyPages } from './src/stories.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(ROOT, ...p), OUT = process.env.OUT || at('dist');
@@ -38,6 +38,7 @@ const stories = JSON.parse(fs.readFileSync(at('data/stories.json'), 'utf8'));
 const past = PREVIEW ? [] : Object.values(state.archive).filter(a => !batches.some(b => b.slug === a.slug));
 
 // 2. Helpers
+const ver = f => crypto.createHash('sha1').update(fs.readFileSync(at(f))).digest('hex').slice(0, 8); // changes when the file changes, so browsers fetch the new one at once
 const ICON = {
   wa: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a9.9 9.9 0 0 0-8.5 15L2 22l5.200-1.400A10 10 0 1 0 12 2Zm0 18.200a8.200 8.200 0 0 1-4.200-1.200l-.3-.2-3.100.8.8-3-.2-.3A8.200 8.200 0 1 1 12 20.200Zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8s-.4-.1-.6.1-.6.8-.8 1-.3.200-.5.1a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.3-.4.7-1.300a.5.5 0 0 0 0-.4l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.300A3 3 0 0 0 6.800 10a5.100 5.100 0 0 0 1.100 2.700 11.700 11.700 0 0 0 4.500 4c1.700.7 2.300.8 3.100.6a2.700 2.700 0 0 0 1.800-1.200 2.200 2.200 0 0 0 .1-1.200c0-.2-.2-.2-.4-.3Z"/></svg>',
   tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg>',
@@ -153,14 +154,14 @@ ${PREVIEW ? '<meta name="claude:search" content="Preview of a bilingual English 
 <meta property="og:type" content="${p.kind === 'article' ? 'article' : 'website'}"><meta property="og:site_name" content="Sri Yoga"><meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="${esc(p.desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-${L}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="${L}_IN"><meta property="og:locale:alternate" content="${oth}_IN"><meta name="twitter:card" content="summary_large_image">
 ${home && cfg.googleVerification ? `<meta name="google-site-verification" content="${esc(cfg.googleVerification)}">` : ''}${home && cfg.bingVerification ? `<meta name="msvalidate.01" content="${esc(cfg.bingVerification)}">` : ''}<meta name="theme-color" content="#FBF8F2">
 <link rel="icon" href="${up()}favicon.svg" type="image/svg+xml"><link rel="icon" href="${up()}icon-48.png" sizes="48x48"><link rel="apple-touch-icon" href="${up()}apple-touch-icon.png"><link rel="manifest" href="${up()}site.webmanifest">
-<link rel="preload" href="${up()}fonts/${L === 'hi' ? 'anek-devanagari' : 'anek-latin'}.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${up()}style.css">
+<link rel="preload" href="${up()}fonts/${L === 'hi' ? 'anek-devanagari' : 'anek-latin'}.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${up()}style.css?v=${ver('src/style.css')}">
 ${ld(g)}${cfg.ga4Id && !PREVIEW ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(cfg.ga4Id)}"></script><script>window.dataLayer=[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date);gtag('config','${esc(cfg.ga4Id)}');addEventListener('click',e=>{const a=e.target.closest('a');if(a&&/wa\\.me|^tel:/.test(a.href))gtag('event','contact',{method:a.href.startsWith('tel')?'call':'whatsapp'})})</script>` : ''}</head>
 <body data-phone="${cfg.phone}"${SHEET && !PREVIEW ? ` data-sheet="${esc(SHEET)}"` : ''}><a class="skip" href="#main">${u.skip}</a>
 <header class="top"><div class="in"><a class="logo" href="${to('')}">${A.mark()}<div><b>${u.brand}</b><span>${u.place}</span></div></a><nav class="main" aria-label="${u.menu}">${nav}</nav><a class="lang" lang="${oth}" hreflang="${oth}" href="${to(p.path, oth)}">${L === 'hi' ? 'English' : 'हिन्दी'}</a>${wa(u.hello, u.wa)}<details class="m"><summary>${u.menu}</summary><nav aria-label="${u.menu}">${nav}</nav></details></div></header>
 <main id="main">${main}</main>
 <footer class="end"><div class="in"><div class="grid"><div><a class="logo" href="${to('')}">${A.mark({ arch: '#FBF1E4', body: '#7A361C' })}<div><b>${u.brand}</b><span>${u.place}</span></div></a><p>${u.foot}</p></div><div><h2>${PATHS.practices.name}</h2><ul>${ids.map(i => `<li>${link(i, B.PRACTICES[i][L])}</li>`).join('')}</ul></div><div><h2>${t('More', 'और')}</h2><ul>${['batches', 'visitors', 'corporate', 'workshops', 'yogaday', 'guides', 'faq', 'about'].map(i => `<li>${link(i, PATHS[i].name)}</li>`).join('')}</ul></div><div><h2>${t('Contact', 'संपर्क')}</h2><p>${u.address}</p><ul><li><a href="tel:+${cfg.phone}">${cfg.phoneDisplay}</a></li><li><a href="${esc(cfg.mapsUrl)}">${u.directions}</a></li><li><a href="${esc(cfg.instagram)}" rel="me">Instagram</a></li><li><a href="${esc(cfg.facebook)}" rel="me">Facebook</a></li></ul></div></div><div class="small"><p>${u.health}</p><p>${u.indep}</p></div></div></footer>
 <div class="dock"><a href="tel:+${cfg.phone}">${ICON.tel}${u.call}</a><a class="w" href="${esc(B.waLink(cfg.phone, u.hello))}">${ICON.wa}${u.wa}</a><a href="${to('batches')}">${ICON.cal}${u.nav[1][1]}</a></div>
-<script type="module" src="${up()}js/site.mjs"></script></body></html>`;
+<script type="module" src="${up()}js/site.mjs?v=${ver('src/site.mjs')}"></script></body></html>`;
     const f = path.join(OUT, dirOf(L, p.path), 'index.html'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, html);
     built.push({ L, path: p.path, url, noindex: noidx, kind: p.kind, updated: ['home', 'batches', 'practice', 'batch'].includes(p.kind) && state.changed > (p.updated || '2026-12-24') ? state.changed : p.updated || '2026-12-24' });
   }
