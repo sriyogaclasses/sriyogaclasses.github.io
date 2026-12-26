@@ -1,5 +1,24 @@
 {
- "changed": "2026-12-24",
+ "changed": "2026-12-26",
  "month": "2026-12",
- "archive": {}
+ "archive": {
+  "surya-kriya-jaipur-2027-01-06-07-00": {
+   "id": "surya-kriya",
+   "practice": "Surya Kriya",
+   "start": "2027-01-06",
+   "end": "2027-01-09",
+   "from": "07:00",
+   "to": "09:00",
+   "city": "Jaipur",
+   "venue": "",
+   "language": "Hindi and English",
+   "fee": 3000,
+   "feeText": "",
+   "status": "open",
+   "note": "",
+   "sample": false,
+   "testing": false,
+   "slug": "surya-kriya-jaipur-2027-01-06-07-00"
+  }
+ }
 }
