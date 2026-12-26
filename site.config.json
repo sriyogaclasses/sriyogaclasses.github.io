@@ -23,11 +23,12 @@
   "instagramEmbed": true,
   "facebook": "https://www.facebook.com/profile.php?id=100064585066376",
   "facebookPosts": {
-    "until": "2027-01-16T13:00",
-    "videos": false,
+    "until": "2027-01-24T13:00",
+    "videos": true,
     "skip": [
       "18.jpg",
-      "48.jpg"
+      "48.jpg",
+      "17-inside-a-real-class.mp4"
     ]
   },
   "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Sri%20Yoga%20Chitrakoot%20Jaipur&query_place_id=ChIJ60cmXH-1bTkRaWYfoFzNmWw",
