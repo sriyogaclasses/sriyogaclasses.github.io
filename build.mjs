@@ -156,6 +156,7 @@ function stub() { const e = () => ''; return Object.fromEntries(['wa', 'sheetChe
 // 4. Write everything
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 fs.cpSync(at('src/assets'), OUT, { recursive: true, filter: s => !/OFL\.txt$|README/.test(s) }); fs.copyFileSync(at('src/style.css'), path.join(OUT, 'style.css'));
+if (fs.existsSync(at('social-plan'))) fs.cpSync(at('social-plan'), path.join(OUT, 'social-plan'), { recursive: true }); // private-by-link Facebook plan, kept out of menus, sitemap and search
 fs.mkdirSync(path.join(OUT, 'js')); for (const [a, b] of [['src/site.mjs', 'site.mjs'], ['src/lib/batches.mjs', 'batches.mjs']]) fs.copyFileSync(at(a), path.join(OUT, 'js', b));
 renderLang('en'); renderLang('hi');
 const live = built.filter(p => !p.noindex);

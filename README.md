@@ -20,6 +20,10 @@ After that he only edits the sheet. Visitors see changes within a few minutes. T
 
 The sheet is public. Never type student names, phone numbers or payments in it.
 
+## Facebook plan
+
+The January 2027 plan is at https://sriyogaclasses.github.io/social-plan/ (files in `social-plan/`). It opens for anyone who has the link. It is hidden from search engines, menus and the sitemap.
+
 ## Everyday changes
 
 | To change | Edit |
