@@ -63,12 +63,3 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'Intersecti
     ul.hidden = !ul.children.length;
   }
 }
-
-// Instagram tells the page how tall its box should be.
-{
-  const f = document.querySelector('iframe[data-ig]');
-  if (f) addEventListener('message', e => {
-    if (e.origin !== 'https://www.instagram.com' || e.source !== f.contentWindow) return;
-    try { const h = JSON.parse(e.data)?.details?.height; if (h > 200 && h < 1200) f.height = Math.ceil(h) + 2; } catch {}
-  });
-}
