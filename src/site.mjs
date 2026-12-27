@@ -63,3 +63,20 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'Intersecti
     ul.hidden = !ul.children.length;
   }
 }
+
+// Instagram: some browsers and blockers stop Instagram's box from loading. The latest post stays on show as a normal picture,
+// and the live grid replaces it only once Instagram reports that it has drawn something.
+{
+  const f = document.querySelector('iframe[name="sy-instagram"]');
+  if (f) {
+    addEventListener('message', e => {
+      if (e.origin !== 'https://www.instagram.com' || e.source !== f.contentWindow) return;
+      try {
+        const m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+        if (m.type !== 'MEASURE' || !(m.details.height > 300)) return;
+      } catch { return; }
+      f.parentElement.classList.add('live'); f.removeAttribute('aria-hidden'); f.removeAttribute('tabindex');
+    });
+    f.src = f.dataset.src;
+  }
+}
